@@ -1,4 +1,4 @@
-# Quiz maker
+# NoteIQ
 
 ## How it works
 - app/page.js: the three screens (start, quiz, results). Scoring happens in the browser.
