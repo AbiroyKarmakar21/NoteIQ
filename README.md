@@ -1,27 +1,26 @@
 # NoteIQ
 
-## How it works
-- app/page.js: the three screens (start, quiz, results). Scoring happens in the browser.
-- app/api/quiz/route.js: the backend. It checks the input, sends your notes or PDF to Gemini with instructions, and gets questions back as JSON. Your API key stays here, on the server.
-- app/globals.css: the look. app/layout.js: the page wrapper.
+Turn your study notes into a quiz and find out what you really know.
 
-## Run it in VS Code
-1. Install Node.js (LTS) and VS Code.
-2. Unzip, then File > Open Folder > quiz-maker.
-3. Get a free key at https://aistudio.google.com
-4. Copy .env.example to a new file named .env.local and paste your key in it.
-5. Terminal > New Terminal, then run: npm install
-6. Run: npm run dev  and open http://localhost:3000
+**Live site:** https://your-link.vercel.app
 
-## Put it online with Vercel
-1. Create a GitHub account. In VS Code, open Source Control and choose "Publish to GitHub". .env.local is ignored, so your key is not uploaded.
-2. Sign in at https://vercel.com with GitHub, choose Add New > Project, and import quiz-maker.
-3. Under Environment Variables add GEMINI_API_KEY (and GEMINI_MODEL if you want).
-4. Click Deploy. Share the vercel.app link it gives you.
+## Features
+- Quizzes from pasted text, PDFs or photos of notes
+- Multiple-choice and True/False questions, with difficulty levels
+- Optional timer
+- Green and red review with explanations, and retry of mistakes
+- Login, password reset and profile
+- Dashboard with progress graph, weak topics and saved quizzes
 
-Later changes: commit and sync in VS Code, and Vercel redeploys.
+## Tech stack
+Next.js, React, CSS, Google Gemini API, Supabase, Vercel
 
-## Good to know
-- On the free tier Google may use what you send to improve its products. Don't upload private material.
-- Everyone using your link shares your free limit.
-- AI can make mistakes, so check doubtful answers against your notes.
+## Run locally
+1. `npm install`
+2. Copy `.env.example` to `.env.local` and add your Gemini key and model
+3. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+4. Create the `results` and `quizzes` tables in Supabase, with access rules
+5. `npm run dev`
+
+## Note
+Built with the help of an AI assistant. AI-generated questions can contain mistakes.
