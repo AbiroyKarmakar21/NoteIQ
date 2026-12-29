@@ -1,0 +1,94 @@
+<svg width="1200" height="320" viewBox="0 0 1200 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B2222"/>
+      <stop offset="52%" stop-color="#0D4F4F"/>
+      <stop offset="100%" stop-color="#141B24"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(180 60) rotate(25) scale(440 240)">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1060 260) rotate(-15) scale(420 240)">
+      <stop offset="0%" stop-color="#D4672A" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#D4672A" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#FFFFFF" fill-opacity="0.08"/>
+    </pattern>
+    <linearGradient id="accentPill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="320" rx="24" fill="url(#bg)"/>
+  <rect width="1200" height="320" rx="24" fill="url(#dots)"/>
+  <rect width="1200" height="320" rx="24" fill="url(#glow1)"/>
+  <rect width="1200" height="320" rx="24" fill="url(#glow2)"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="23.25" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+
+  <!-- Brand Emblem -->
+  <g transform="translate(68 72)">
+    <rect width="68" height="68" rx="18" fill="#0D6E6E" stroke="#2DD4BF" stroke-opacity="0.45" stroke-width="1.5"/>
+    <path d="M18 20C18 18.34 19.34 17 21 17H32C33.1 17 34 17.9 34 19V49C34 50.1 33.1 51 32 51H21C19.34 51 18 49.66 18 48V20Z" fill="#FFFFFF" fill-opacity="0.95"/>
+    <path d="M50 20C50 18.34 48.66 17 47 17H36C34.9 17 34 17.9 34 19V49C34 50.1 34.9 51 36 51H47C48.66 51 50 49.66 50 48V20Z" fill="#FFFFFF" fill-opacity="0.62"/>
+    <path d="M40.5 30.5L43.8 33.8L50.8 26" stroke="#F59E0B" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M23 27.5H29.2M23 34.2H29.2M23 40.9H27.2" stroke="#0D6E6E" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Title & Tagline -->
+  <g transform="translate(156 105)">
+    <text x="0" y="0" font-family="Georgia, 'Times New Roman', serif" font-size="56" font-weight="700" fill="#FFFFFF" letter-spacing="-1.2">Note<tspan fill="#2DD4BF">IQ</tspan></text>
+    <rect x="206" y="-36" width="54" height="24" rx="7" fill="url(#accentPill)"/>
+    <text x="233" y="-20" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" font-weight="700" fill="#0B2222" letter-spacing="1">PRO</text>
+    <text x="0" y="34" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="20" fill="#D5E5E5" font-weight="500">Turn messy notes, PDFs &amp; photos into sharp active recall.</text>
+  </g>
+
+  <!-- Feature Pills -->
+  <g transform="translate(68 188)" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13.5" font-weight="600">
+    <rect x="0" y="0" width="166" height="36" rx="18" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.18"/>
+    <circle cx="19" cy="18" r="4.5" fill="#2DD4BF"/>
+    <text x="32" y="23" fill="#F1F5F9">Up to 6 PDFs · 100 MB</text>
+
+    <rect x="178" y="0" width="144" height="36" rx="18" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.18"/>
+    <circle cx="197" cy="18" r="4.5" fill="#F59E0B"/>
+    <text x="210" y="23" fill="#F1F5F9">Custom 1–50 Qs</text>
+
+    <rect x="334" y="0" width="146" height="36" rx="18" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.18"/>
+    <circle cx="353" cy="18" r="4.5" fill="#4ADE80"/>
+    <text x="366" y="23" fill="#F1F5F9">3D Flashcards</text>
+
+    <rect x="492" y="0" width="166" height="36" rx="18" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.18"/>
+    <circle cx="511" cy="18" r="4.5" fill="#FB7185"/>
+    <text x="524" y="23" fill="#F1F5F9">Weak-Topic Radar</text>
+  </g>
+
+  <!-- Tech Stack Footer Strip -->
+  <g transform="translate(68 262)" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" fill="#9CB3B3">
+    <text x="0" y="0">NEXT.JS 16 · REACT 19 · GEMINI FILES API · SUPABASE (OPTIONAL) · LOCAL-FIRST</text>
+  </g>
+
+  <!-- Right Floating Preview Card Illustration -->
+  <g transform="translate(838 54)">
+    <rect width="294" height="212" rx="18" fill="#131D27" fill-opacity="0.92" stroke="#2DD4BF" stroke-opacity="0.32" stroke-width="1.5"/>
+    <rect x="20" y="20" width="96" height="10" rx="5" fill="#2DD4BF" fill-opacity="0.85"/>
+    <rect x="220" y="16" width="54" height="18" rx="9" fill="#15803D" fill-opacity="0.28" stroke="#4ADE80" stroke-opacity="0.5"/>
+    <text x="247" y="29" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" fill="#4ADE80">READY</text>
+
+    <rect x="20" y="48" width="254" height="38" rx="10" fill="#1C2A36" stroke="#FFFFFF" stroke-opacity="0.09"/>
+    <rect x="30" y="59" width="28" height="16" rx="4" fill="#BE123C" fill-opacity="0.35"/>
+    <text x="44" y="70" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700" fill="#FB7185">PDF</text>
+    <rect x="68" y="61" width="130" height="6" rx="3" fill="#E2E8F0" fill-opacity="0.78"/>
+    <rect x="68" y="71" width="66" height="4" rx="2" fill="#94A3B8" fill-opacity="0.55"/>
+
+    <rect x="20" y="96" width="254" height="38" rx="10" fill="#1C2A36" stroke="#FFFFFF" stroke-opacity="0.09"/>
+    <rect x="30" y="107" width="28" height="16" rx="4" fill="#BE123C" fill-opacity="0.35"/>
+    <text x="44" y="118" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700" fill="#FB7185">PDF</text>
+    <rect x="68" y="109" width="152" height="6" rx="3" fill="#E2E8F0" fill-opacity="0.78"/>
+    <rect x="68" y="119" width="78" height="4" rx="2" fill="#94A3B8" fill-opacity="0.55"/>
+
+    <rect x="20" y="152" width="254" height="40" rx="20" fill="#2DD4BF"/>
+    <text x="147" y="177" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#072420">Synthesize 25 Qs from 2 PDFs</text>
+  </g>
+</svg>
