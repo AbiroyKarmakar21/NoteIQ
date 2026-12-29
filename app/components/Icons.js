@@ -36,6 +36,47 @@ export function NoteIQLogo({ size = 28 }) {
   );
 }
 
+export function TutorLogo({ size = 28 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 36 36"
+      fill="none"
+      aria-hidden="true"
+      className="tutor-logo-mark"
+    >
+      <rect width="36" height="36" rx="11" fill="#0D6E6E" />
+      <rect width="36" height="18" rx="11" fill="#2DD4BF" fillOpacity="0.16" />
+      <rect x="0.75" y="0.75" width="34.5" height="34.5" rx="10.25" stroke="#2DD4BF" strokeOpacity="0.45" strokeWidth="1.5" />
+      <path
+        d="M8.5 11.5C8.5 10.4 9.4 9.5 10.5 9.5H17C17.55 9.5 18 9.95 18 10.5V25.5C18 26.05 17.55 26.5 17 26.5H10.5C9.4 26.5 8.5 25.6 8.5 24.5V11.5Z"
+        fill="#FFFFFF"
+        fillOpacity="0.96"
+      />
+      <path
+        d="M27.5 11.5C27.5 10.4 26.6 9.5 25.5 9.5H19C18.45 9.5 18 9.95 18 10.5V25.5C18 26.05 18.45 26.5 19 26.5H25.5C26.6 26.5 27.5 25.6 27.5 24.5V11.5Z"
+        fill="#FFFFFF"
+        fillOpacity="0.7"
+      />
+      <path
+        d="M11.6 15H15.2M11.6 18.4H15.2M11.6 21.8H14"
+        stroke="#0D6E6E"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M20.8 17.6L23.2 20L28.6 13.6"
+        stroke="#F59E0B"
+        strokeWidth="2.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="29.5" cy="6.5" r="3" fill="#2DD4BF" />
+    </svg>
+  );
+}
+
 const I = ({ children, size = 18, className = "", strokeWidth = 1.9 }) => (
   <svg
     width={size}

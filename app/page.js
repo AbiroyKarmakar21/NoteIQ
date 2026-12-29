@@ -225,7 +225,7 @@ export default function Home() {
       startedAtRef.current = Date.now();
       savedAttemptRef.current = false;
       setView("quiz");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: "auto" });
     },
     []
   );

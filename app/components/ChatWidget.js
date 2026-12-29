@@ -5,12 +5,11 @@ import {
   IconCheck,
   IconCopy,
   IconMaximize,
-  IconMessageCircle,
   IconMinimize,
   IconRotateCcw,
   IconSend,
-  IconSparkles,
   IconX,
+  TutorLogo,
 } from "./Icons";
 
 function buildOfflineReply(prompt, context) {
@@ -47,6 +46,18 @@ function buildOfflineReply(prompt, context) {
     }
   }
 
+  if (q.includes("date") || q.includes("today") || q.includes("time")) {
+    const nowStr = new Date().toLocaleString(undefined, {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+    return `**Right now (your device clock):**\n- ${nowStr}\n\n*Add \`GEMINI_API_KEY\` to unlock live Google Search answers too!*`;
+  }
+
   if (q.includes("shortcut") || q.includes("key")) {
     return `**NoteIQ Keyboard Shortcuts:**\n- \`Ctrl + Enter\` — Generate quiz in Studio\n- \`A–D\` / \`1–4\` — Pick an answer\n- \`H\` / \`F\` — Toggle hint / Flag question\n- \`←\` / \`→\` — Navigate questions or cards\n- \`Space\` — Flip flashcard\n- \`Ctrl + J\` — Toggle NoteIQ Tutor`;
   }
@@ -72,19 +83,19 @@ function buildOfflineReply(prompt, context) {
 
 function renderInline(text) {
   const parts = [];
-  const regex = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|_[^_]+_)/g;
+  const regex = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|(?<!\w)_[^_\n]+_(?!\w))/g;
   let last = 0;
   let match;
   let k = 0;
   while ((match = regex.exec(text)) !== null) {
     if (match.index > last) parts.push(text.slice(last, match.index));
     const token = match[0];
-    if (token.startsWith("**")) {
-      parts.push(<strong key={k++}>{token.slice(2, -2)}</strong>);
-    } else if (token.startsWith("`")) {
+    if (token.startsWith("`")) {
       parts.push(<code key={k++}>{token.slice(1, -1)}</code>);
+    } else if (token.startsWith("**")) {
+      parts.push(<strong key={k++}>{renderInline(token.slice(2, -2))}</strong>);
     } else {
-      parts.push(<em key={k++}>{token.slice(1, -1)}</em>);
+      parts.push(<em key={k++}>{renderInline(token.slice(1, -1))}</em>);
     }
     last = regex.lastIndex;
   }
@@ -276,6 +287,20 @@ export default function ChatWidget({
     setBusy(true);
 
     try {
+      const liveContext = {
+        ...context,
+        localTime: new Date().toLocaleString("en-US", {
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZoneName: "short",
+        }),
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      };
+
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -283,7 +308,7 @@ export default function ChatWidget({
           messages: nextHistory
             .filter((m) => m.id !== "welcome")
             .map((m) => ({ role: m.role, text: m.text })),
-          context,
+          context: liveContext,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -296,7 +321,7 @@ export default function ChatWidget({
           {
             id: makeId(),
             role: "assistant",
-            text: buildOfflineReply(text, context),
+            text: buildOfflineReply(text, liveContext),
             mode: "offline",
           },
         ]);
@@ -314,6 +339,8 @@ export default function ChatWidget({
           id: makeId(),
           role: "assistant",
           text: data.reply,
+          sources: Array.isArray(data.sources) ? data.sources : [],
+          webUsed: Boolean(data.webUsed),
           mode: "ai",
         },
       ]);
@@ -373,13 +400,13 @@ export default function ChatWidget({
           <header className="chat-header">
             <div className="chat-brand">
               <span className="chat-avatar-orb" aria-hidden="true">
-                <IconSparkles size={16} />
+                <TutorLogo size={36} />
               </span>
               <div>
                 <strong>NoteIQ Tutor</strong>
                 <small className="chat-status">
                   <span className={`chat-dot${offlineMode ? " offline" : ""}`} />
-                  {offlineMode ? "Offline Guide" : `Context: ${context?.view || "studio"}`}
+                  {offlineMode ? "Offline Guide" : `Live · ${context?.view || "studio"}`}
                 </small>
               </div>
             </div>
@@ -423,7 +450,7 @@ export default function ChatWidget({
               >
                 {msg.role === "assistant" && (
                   <span className="msg-badge" aria-hidden="true">
-                    <IconSparkles size={12} />
+                    <TutorLogo size={24} />
                   </span>
                 )}
                 <div className="msg-bubble">
@@ -432,13 +459,30 @@ export default function ChatWidget({
                   ) : (
                     <p>{msg.text}</p>
                   )}
+                  {msg.sources?.length > 0 && (
+                    <div className="chat-sources">
+                      {msg.sources.map((src) => (
+                        <a
+                          key={src.uri}
+                          href={src.uri}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="source-pill"
+                        >
+                          {src.title}
+                        </a>
+                      ))}
+                    </div>
+                  )}
                   {msg.role === "assistant" && msg.id !== "welcome" && (
                     <div className="msg-foot">
                       {msg.mode === "offline" && (
                         <span className="offline-tag">Offline guide</span>
                       )}
                       {msg.mode === "ai" && (
-                        <span className="ai-tag">Gemini</span>
+                        <span className="ai-tag">
+                          {msg.webUsed ? "Gemini Live" : "Gemini"}
+                        </span>
                       )}
                       <button
                         type="button"
@@ -461,7 +505,7 @@ export default function ChatWidget({
             {busy && (
               <div className="chat-msg assistant">
                 <span className="msg-badge" aria-hidden="true">
-                  <IconSparkles size={12} />
+                  <TutorLogo size={24} />
                 </span>
                 <div className="msg-bubble typing-bubble" aria-label="Thinking">
                   <span />
@@ -529,7 +573,7 @@ export default function ChatWidget({
       >
         <span className="fab-ring" aria-hidden="true" />
         <span className="fab-core">
-          {open ? <IconX size={21} /> : <IconMessageCircle size={21} />}
+          {open ? <IconX size={21} /> : <TutorLogo size={26} />}
         </span>
         {!open && <span className="fab-label">Tutor</span>}
       </button>

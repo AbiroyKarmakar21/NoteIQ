@@ -33,8 +33,15 @@ function sanitizeApiError(rawText, status, key) {
 }
 
 function buildSystemInstruction(context = {}) {
+  const serverNow = new Date().toUTCString();
+  const localTime = context?.localTime ? String(context.localTime).slice(0, 120) : serverNow;
+  const timeZone = context?.timeZone ? String(context.timeZone).slice(0, 80) : "UTC";
+
   const lines = [
-    "You are NoteIQ Tutor, a concise, encouraging, expert study assistant embedded inside the NoteIQ active-recall web app.",
+    "You are NoteIQ Tutor, a real-time, concise, encouraging study assistant embedded inside the NoteIQ active-recall web app.",
+    `Real-time clock (user's local device): ${localTime} (Time zone: ${timeZone}). Server UTC: ${serverNow}.`,
+    "When asked about today's date, day, or current time, answer accurately and directly using the real-time clock above. Never claim you lack access to the date or live clock.",
+    "When asked about recent, current, or real-time facts/news/updates, use Google Search grounding if available and cite factual sources clearly.",
     "Give clear, structured explanations using short Markdown bullets, bold key terms, and brief examples when helpful.",
     "Never fabricate facts from user documents you cannot see. Keep answers focused and scannable (typically under 180 words unless the user asks for a deep dive or study plan).",
   ];
@@ -138,8 +145,10 @@ export async function POST(req) {
 
   let res = null;
   let errText = "";
+  let grounded = false;
   try {
     for (const model of modelsToTry) {
+      // Primary call: enable real-time Google Search grounding
       res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
         {
@@ -151,6 +160,7 @@ export async function POST(req) {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemInstruction }] },
             contents,
+            tools: [{ google_search: {} }],
             generationConfig: {
               temperature: 0.5,
               maxOutputTokens: 700,
@@ -158,8 +168,36 @@ export async function POST(req) {
           }),
         }
       );
-      if (res.ok) break;
+      if (res.ok) {
+        grounded = true;
+        break;
+      }
       errText = await res.text().catch(() => "");
+
+      // Graceful fallback if this model/tier rejects google_search tool
+      if (res.status === 400 && /tool|search|ground/i.test(errText)) {
+        res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": key,
+            },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemInstruction }] },
+              contents,
+              generationConfig: {
+                temperature: 0.5,
+                maxOutputTokens: 700,
+              },
+            }),
+          }
+        );
+        if (res.ok) break;
+        errText = await res.text().catch(() => "");
+      }
+
       if (res.status === 404 && model !== DEFAULT_MODEL) continue;
       break;
     }
@@ -181,13 +219,31 @@ export async function POST(req) {
     if (blockReason) {
       return fail(`Message could not be processed (${blockReason}).`, 422);
     }
+    const candidate = data?.candidates?.[0];
     const reply =
-      data?.candidates?.[0]?.content?.parts
+      candidate?.content?.parts
         ?.map((p) => p.text || "")
         .join("")
         .trim() || "";
     if (!reply) throw new Error("empty");
-    return Response.json({ reply });
+
+    const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+    const seen = new Set();
+    const sources = [];
+    for (const ch of chunks) {
+      const uri = String(ch?.web?.uri || "").trim();
+      const title = String(ch?.web?.title || "").trim();
+      if (!uri.startsWith("https://") || seen.has(uri)) continue;
+      seen.add(uri);
+      sources.push({ title: title || new URL(uri).hostname, uri });
+      if (sources.length >= 4) break;
+    }
+    const webUsed =
+      grounded &&
+      (sources.length > 0 ||
+        Boolean(candidate?.groundingMetadata?.webSearchQueries?.length));
+
+    return Response.json({ reply, sources, webUsed });
   } catch {
     return fail("Received an unreadable response from the AI tutor.", 502);
   }
