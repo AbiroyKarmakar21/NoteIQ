@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { SAMPLE_NOTES } from "../lib/samples";
+import { onSpotlightMove } from "./Motion";
 import {
   IconBrain,
   IconCamera,
@@ -264,7 +265,8 @@ export default function QuizForm({ onGenerate, busy, error, onClearError }) {
 
   return (
     <form
-      className="builder-card pro-builder"
+      className="builder-card pro-builder spotlight-card"
+      onPointerMove={onSpotlightMove}
       onSubmit={handleSubmit}
       onKeyDown={handleKeyDown}
     >

@@ -1,14 +1,16 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import { shrink } from "./shrink";
 import { SAMPLE_QUIZZES } from "./lib/samples";
 import {
+  aggregateTopics,
   getStoredTheme,
   setStoredTheme,
   saveQuiz,
   saveResult,
   makeId,
+  loadDashboardData,
 } from "./lib/storage";
 import Navbar from "./components/Navbar";
 import QuizForm from "./components/QuizForm";
@@ -18,6 +20,8 @@ import FlashcardsView from "./components/FlashcardsView";
 import DashboardView from "./components/DashboardView";
 import AuthModal from "./components/AuthModal";
 import ToastStack from "./components/Toast";
+import ChatWidget from "./components/ChatWidget";
+import { onSpotlightMove } from "./components/Motion";
 import {
   IconBookOpen,
   IconChart,
@@ -62,6 +66,11 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // AI Tutor Chatbot state
+  const [chatOpen, setChatOpen] = useState(false);
+  const [pendingPrompt, setPendingPrompt] = useState("");
+  const [dashSummary, setDashSummary] = useState({ weakTopics: [], averageScore: 0, quizzesTaken: 0 });
+
   const notify = useCallback((message, tone = "info") => {
     const id = makeId();
     setToasts((prev) => [...prev.slice(-3), { id, message, tone }]);
@@ -79,6 +88,82 @@ export default function Home() {
     setTheme(initial);
     document.documentElement.setAttribute("data-theme", initial);
   }, []);
+
+  useEffect(() => {
+    loadDashboardData(user).then((res) => {
+      const rows = res.results || [];
+      const correct = rows.reduce((a, r) => a + (Number(r.score) || 0), 0);
+      const total = rows.reduce((a, r) => a + (Number(r.total) || 0), 0);
+      const topics = aggregateTopics(rows).filter((t) => t.accuracy < 75);
+      setDashSummary({
+        weakTopics: topics.slice(0, 6),
+        averageScore: total ? Math.round((correct / total) * 100) : 0,
+        quizzesTaken: rows.length,
+      });
+    });
+  }, [user, dashRefresh]);
+
+  const askTutor = useCallback((prompt = "") => {
+    setChatOpen(true);
+    if (prompt) setPendingPrompt(prompt);
+  }, []);
+
+  const chatContext = useMemo(() => {
+    if (view === "quiz" && quiz[currentIndex]) {
+      const q = quiz[currentIndex];
+      return {
+        view,
+        quizTitle: quizMeta.title,
+        currentQuestion: {
+          question: q.question,
+          topic: q.topic,
+          options: q.options,
+          hint: q.hint,
+          explanation: picks[currentIndex] !== undefined ? q.explanation : "",
+          answered: picks[currentIndex] !== undefined,
+        },
+      };
+    }
+    if (view === "results" && quiz.length) {
+      const missed = quiz
+        .map((q, n) => ({ q, n }))
+        .filter(({ q, n }) => picks[n] !== q.answer)
+        .map(({ q }) => ({
+          question: q.question,
+          topic: q.topic,
+          correct: q.options[q.answer],
+          explanation: q.explanation,
+        }));
+      const correct = quiz.length - missed.length;
+      return {
+        view,
+        quizTitle: quizMeta.title,
+        scorePct: Math.round((correct / quiz.length) * 100),
+        correct,
+        total: quiz.length,
+        missedQuestions: missed,
+      };
+    }
+    if (view === "flashcards" && deck[0]) {
+      return {
+        view,
+        quizTitle: deckTitle,
+        currentCard: {
+          question: deck[0].question,
+          topic: deck[0].topic,
+        },
+      };
+    }
+    if (view === "dashboard") {
+      return {
+        view,
+        weakTopics: dashSummary.weakTopics,
+        averageScore: dashSummary.averageScore,
+        quizzesTaken: dashSummary.quizzesTaken,
+      };
+    }
+    return { view };
+  }, [view, quiz, currentIndex, quizMeta.title, picks, deck, deckTitle, dashSummary]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -266,6 +351,12 @@ export default function Home() {
 
   return (
     <div className="app-frame">
+      <div className="ambient-aurora" aria-hidden="true">
+        <span className="orb orb-1" />
+        <span className="orb orb-2" />
+        <span className="orb orb-3" />
+      </div>
+
       <Navbar
         view={view}
         quizActive={view === "quiz" || view === "results"}
@@ -278,10 +369,11 @@ export default function Home() {
       />
 
       <main className="page-main">
+        <div key={view} className="view-enter">
         {view === "studio" && (
           <div className="studio-view">
             <section className="hero-split">
-              <div className="hero-copy">
+              <div className="hero-copy hero-stagger">
                 <span className="eyebrow">
                   <IconSparkles size={14} /> Active Recall Studio
                 </span>
@@ -319,7 +411,8 @@ export default function Home() {
                       <button
                         key={s.id}
                         type="button"
-                        className="demo-card"
+                        className="demo-card spotlight-card"
+                        onPointerMove={onSpotlightMove}
                         onClick={() => handleStartSample(s, "learn")}
                       >
                         <div className="demo-card-top">
@@ -355,7 +448,7 @@ export default function Home() {
               </div>
 
               <div className="steps-grid">
-                <article className="step-card">
+                <article className="step-card spotlight-card" onPointerMove={onSpotlightMove}>
                   <span className="step-num mono">01</span>
                   <span className="step-icon teal">
                     <IconBookOpen size={20} />
@@ -367,7 +460,7 @@ export default function Home() {
                   </p>
                 </article>
 
-                <article className="step-card">
+                <article className="step-card spotlight-card" onPointerMove={onSpotlightMove}>
                   <span className="step-num mono">02</span>
                   <span className="step-icon amber">
                     <IconZap size={20} />
@@ -379,7 +472,7 @@ export default function Home() {
                   </p>
                 </article>
 
-                <article className="step-card">
+                <article className="step-card spotlight-card" onPointerMove={onSpotlightMove}>
                   <span className="step-num mono">03</span>
                   <span className="step-icon green">
                     <IconChart size={20} />
@@ -416,6 +509,7 @@ export default function Home() {
             minutes={quizMeta.minutes}
             onFinish={handleFinishQuiz}
             onExit={() => handleNavigate("studio")}
+            onAskTutor={askTutor}
           />
         )}
 
@@ -437,6 +531,7 @@ export default function Home() {
             onOpenFlashcards={() => handleOpenFlashcards(quiz, quizMeta.title, "results")}
             onNewQuiz={() => setView("studio")}
             onNotify={notify}
+            onAskTutor={askTutor}
           />
         )}
 
@@ -469,6 +564,7 @@ export default function Home() {
             onNotify={notify}
           />
         )}
+        </div>
       </main>
 
       <AuthModal
@@ -477,6 +573,15 @@ export default function Home() {
         user={user}
         onNotify={notify}
         onDataChanged={() => setDashRefresh((n) => n + 1)}
+      />
+
+      <ChatWidget
+        open={chatOpen}
+        onToggle={(next) => setChatOpen((prev) => (typeof next === "boolean" ? next : !prev))}
+        context={chatContext}
+        pendingPrompt={pendingPrompt}
+        onConsumePendingPrompt={() => setPendingPrompt("")}
+        onNotify={notify}
       />
 
       <ToastStack toasts={toasts} onDismiss={dismissToast} />

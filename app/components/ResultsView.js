@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { buildMarkdownReport, computeTopics } from "../lib/storage";
+import { AnimatedNumber } from "./Motion";
 import {
   IconCheck,
   IconX,
@@ -39,6 +40,7 @@ export default function ResultsView({
   onOpenFlashcards,
   onNewQuiz,
   onNotify,
+  onAskTutor,
 }) {
   const [filter, setFilter] = useState("all"); // all | wrong | correct | flagged
   const [expanded, setExpanded] = useState(() => {
@@ -186,7 +188,9 @@ export default function ResultsView({
             />
           </svg>
           <div className="ring-center">
-            <span className="ring-pct mono">{stats.pct}%</span>
+            <span className="ring-pct mono">
+              <AnimatedNumber value={stats.pct} suffix="%" duration={820} />
+            </span>
             <span className="ring-frac mono">
               {stats.correct}/{quiz.length}
             </span>
@@ -238,6 +242,16 @@ export default function ResultsView({
           <IconSparkles size={15} />
           <span>New quiz</span>
         </button>
+        {onAskTutor && wrongQuestions.length > 0 && (
+          <button
+            type="button"
+            className="btn btn-outline tutor-cta-btn"
+            onClick={() => onAskTutor("Summarize my mistakes and explain how to fix them.")}
+          >
+            <IconSparkles size={15} />
+            <span>Explain mistakes</span>
+          </button>
+        )}
 
         <div className="export-group">
           <button

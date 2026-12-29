@@ -7,6 +7,7 @@ import {
   loadDashboardData,
 } from "../lib/storage";
 import { SAMPLE_QUIZZES } from "../lib/samples";
+import { AnimatedNumber, onSpotlightMove } from "./Motion";
 import {
   IconChart,
   IconCloud,
@@ -154,47 +155,53 @@ export default function DashboardView({
       )}
 
       <div className="kpi-grid">
-        <div className="kpi-card">
+        <div className="kpi-card spotlight-card" onPointerMove={onSpotlightMove}>
           <span className="kpi-icon teal">
             <IconTarget size={18} />
           </span>
           <div>
             <small>Average score</small>
-            <strong className="mono">{metrics.avg}%</strong>
+            <strong className="mono">
+              <AnimatedNumber value={metrics.avg} suffix="%" />
+            </strong>
             <span className="kpi-sub">{metrics.totalQs} questions answered</span>
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card spotlight-card" onPointerMove={onSpotlightMove}>
           <span className="kpi-icon amber">
             <IconTrophy size={18} />
           </span>
           <div>
             <small>Best score</small>
-            <strong className="mono">{metrics.best}%</strong>
+            <strong className="mono">
+              <AnimatedNumber value={metrics.best} suffix="%" />
+            </strong>
             <span className="kpi-sub">Personal high</span>
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card spotlight-card" onPointerMove={onSpotlightMove}>
           <span className="kpi-icon green">
             <IconChart size={18} />
           </span>
           <div>
             <small>Quizzes taken</small>
-            <strong className="mono">{metrics.count}</strong>
+            <strong className="mono">
+              <AnimatedNumber value={metrics.count} />
+            </strong>
             <span className="kpi-sub">{data.savedQuizzes.length} saved decks</span>
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card spotlight-card" onPointerMove={onSpotlightMove}>
           <span className="kpi-icon rose">
             <IconFlame size={18} />
           </span>
           <div>
             <small>Study streak</small>
             <strong className="mono">
-              {metrics.streak} {metrics.streak === 1 ? "day" : "days"}
+              <AnimatedNumber value={metrics.streak} /> {metrics.streak === 1 ? "day" : "days"}
             </strong>
             <span className="kpi-sub">
               {metrics.streak > 0 ? "Keep it going!" : "Complete a quiz today"}
