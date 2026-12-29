@@ -1,7 +1,36 @@
+export const runtime = "nodejs";
+export const maxDuration = 30;
+
 const fail = (error, status = 400) => Response.json({ error }, { status });
 
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const MAX_MESSAGES = 20;
 const MAX_MSG_CHARS = 2000;
+
+function cleanEnv(value) {
+  return String(value || "")
+    .trim()
+    .replace(/^["']|["']$/g, "");
+}
+
+function normalizeModel(value) {
+  return cleanEnv(value).replace(/^models\//i, "") || DEFAULT_MODEL;
+}
+
+function sanitizeApiError(rawText, status, key) {
+  let message = "";
+  try {
+    const parsed = JSON.parse(rawText);
+    message = String(parsed?.error?.message || "");
+  } catch {
+    message = String(rawText || "");
+  }
+  if (key) message = message.split(key).join("[redacted]");
+  message = message.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]").replace(/\s+/g, " ").trim().slice(0, 220);
+  return message
+    ? `Gemini API error (${status}): ${message}`
+    : `Gemini API returned HTTP ${status}. Check GEMINI_API_KEY and GEMINI_MODEL.`;
+}
 
 function buildSystemInstruction(context = {}) {
   const lines = [
@@ -63,7 +92,7 @@ function buildSystemInstruction(context = {}) {
 }
 
 export async function POST(req) {
-  const key = process.env.GEMINI_API_KEY;
+  const key = cleanEnv(process.env.GEMINI_API_KEY);
   if (!key) {
     return fail(
       "GEMINI_API_KEY is not configured on this server. Running in local study-guide mode.",
@@ -104,38 +133,46 @@ export async function POST(req) {
   }
 
   const systemInstruction = buildSystemInstruction(body?.context || {});
-  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const configuredModel = normalizeModel(process.env.GEMINI_MODEL);
+  const modelsToTry = [...new Set([configuredModel, DEFAULT_MODEL])];
 
-  let res;
+  let res = null;
+  let errText = "";
   try {
-    res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": key,
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents,
-          generationConfig: {
-            temperature: 0.5,
-            maxOutputTokens: 700,
+    for (const model of modelsToTry) {
+      res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": key,
           },
-        }),
-      }
-    );
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents,
+            generationConfig: {
+              temperature: 0.5,
+              maxOutputTokens: 700,
+            },
+          }),
+        }
+      );
+      if (res.ok) break;
+      errText = await res.text().catch(() => "");
+      if (res.status === 404 && model !== DEFAULT_MODEL) continue;
+      break;
+    }
   } catch {
     return fail("Could not reach the Gemini API. Check your internet connection.", 502);
   }
 
   if (res.status === 429) {
-    return fail("Rate limit reached. Wait a moment and ask again.", 429);
+    return fail("Rate limit reached (429). Wait a moment and ask again.", 429);
   }
   if (!res.ok) {
-    console.error("Chat Gemini error:", res.status, await res.text().catch(() => ""));
-    return fail("The AI tutor could not respond right now. Check server logs.", 502);
+    console.error("Chat Gemini error:", res.status, errText);
+    return fail(sanitizeApiError(errText, res.status, key), res.status === 400 ? 400 : 502);
   }
 
   try {

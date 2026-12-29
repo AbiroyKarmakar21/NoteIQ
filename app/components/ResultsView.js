@@ -298,7 +298,7 @@ export default function ResultsView({
                 </div>
                 <div className="hbar-track">
                   <span
-                    className={`hbar-fill ${
+                    className={`hbar-fill bar-fill-anim ${
                       t.pct >= 80 ? "good" : t.pct >= 55 ? "mid" : "low"
                     }`}
                     style={{ width: `${Math.max(4, t.pct)}%` }}
@@ -341,11 +341,15 @@ export default function ResultsView({
       {visibleItems.length === 0 ? (
         <div className="empty-mini">No questions match this filter.</div>
       ) : (
-        <div className="review-list">
-          {visibleItems.map(({ q, idx, right, flagged }) => {
+        <div key={filter} className="review-list">
+          {visibleItems.map(({ q, idx, right, flagged }, order) => {
             const isOpen = Boolean(expanded[idx]);
             return (
-              <div key={idx} className={`review-item ${right ? "right" : "wrong"}`}>
+              <div
+                key={idx}
+                className={`review-item stagger-item ${right ? "right" : "wrong"}`}
+                style={{ "--i": Math.min(order, 10) }}
+              >
                 <button
                   type="button"
                   className="review-summary"
@@ -376,7 +380,7 @@ export default function ResultsView({
                 </button>
 
                 {isOpen && (
-                  <div className="review-body">
+                  <div className="review-body anim-reveal-down">
                     <div className="answer-compare">
                       <div className={`ans-box ${right ? "good" : "bad"}`}>
                         <small>Your answer</small>

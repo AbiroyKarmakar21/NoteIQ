@@ -182,9 +182,9 @@ kbd {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: color-mix(in srgb, var(--bg) 95%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -2494,6 +2494,7 @@ kbd {
   display: grid;
   place-items: center;
   padding: 16px;
+  animation: backdropFade 0.2s ease both;
 }
 
 .modal-card {
@@ -4091,6 +4092,213 @@ kbd {
     padding: 0;
     justify-content: center;
   }
+}
+
+/* ============ Complete Micro-Motion Coverage ============ */
+@keyframes backdropFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.brand-btn .brand-mark {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.brand-btn:hover .brand-mark {
+  transform: rotate(-6deg) scale(1.07);
+}
+
+.theme-icon-swap {
+  display: grid;
+  place-items: center;
+  animation: themeSpinIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes themeSpinIn {
+  from {
+    opacity: 0;
+    transform: rotate(-65deg) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+.drawer-enter {
+  transform-origin: top center;
+  animation: drawerSlide 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes drawerSlide {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.tab-panel-enter {
+  animation: tabPanelFade 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes tabPanelFade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.anim-pop-in {
+  animation: popScale 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes popScale {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.anim-reveal-down {
+  transform-origin: top center;
+  animation: revealDown 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes revealDown {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scaleY(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scaleY(1);
+  }
+}
+
+.stagger-item {
+  animation: staggerFadeUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@keyframes staggerFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Scroll reveal sections */
+.scroll-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition: opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1), transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.scroll-reveal.in-view {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Horizontal accuracy bars fill from 0% */
+.bar-fill-anim {
+  transform-origin: left center;
+  animation: hBarGrow 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes hBarGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Dashboard SVG trend chart draw & bar rise */
+.chart-line-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: svgLineDraw 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes svgLineDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+.chart-area-anim {
+  animation: backdropFade 0.8s ease 0.2s both;
+}
+
+.chart-bar-rise {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: barRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes barRise {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+/* Saved decks & recent rows hover */
+.saved-card:hover {
+  transform: translate3d(0, -3px, 0);
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--border));
+  box-shadow: var(--shadow-md);
+}
+
+.history-row {
+  transition: background-color 0.16s ease, padding-left 0.18s ease;
+  border-radius: 10px;
+}
+
+.history-row:hover {
+  background: var(--surface-soft);
+  padding-left: 10px;
+}
+
+/* Flashcard horizontal card switch */
+.flash-slide-in {
+  animation: cardSlideNext 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cardSlideNext {
+  from {
+    opacity: 0;
+    transform: translate3d(20px, 0, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.nav-dot.flagged::after {
+  animation: flagPop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes flagPop {
+  0% { transform: scale(0); }
+  70% { transform: scale(1.3); }
+  100% { transform: scale(1); }
 }
 
 @media print {

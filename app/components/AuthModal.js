@@ -174,7 +174,7 @@ export default function AuthModal({ open, onClose, user, onNotify, onDataChanged
               </button>
             </div>
 
-            <form className="auth-form" onSubmit={handleSubmit}>
+            <form key={mode} className="auth-form tab-panel-enter" onSubmit={handleSubmit}>
               <label className="field">
                 <span>Email</span>
                 <input

@@ -83,12 +83,14 @@ export default function Navbar({
         <div className="nav-actions">
           <button
             type="button"
-            className="icon-btn"
+            className="icon-btn theme-toggle-btn"
             onClick={onToggleTheme}
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             title={theme === "dark" ? "Light mode" : "Dark mode"}
           >
-            {theme === "dark" ? <IconSun size={18} /> : <IconMoon size={18} />}
+            <span key={theme} className="theme-icon-swap">
+              {theme === "dark" ? <IconSun size={18} /> : <IconMoon size={18} />}
+            </span>
           </button>
 
           <button
@@ -125,7 +127,7 @@ export default function Navbar({
       </div>
 
       {mobileOpen && (
-        <div className="mobile-drawer">
+        <div className="mobile-drawer drawer-enter">
           <button
             type="button"
             className={`mobile-link${view === "studio" ? " active" : ""}`}

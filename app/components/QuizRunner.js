@@ -7,7 +7,6 @@ import {
   IconCheck,
   IconFlag,
   IconLightbulb,
-  IconSparkles,
   IconX,
 } from "./Icons";
 
@@ -23,7 +22,6 @@ export default function QuizRunner({
   minutes,
   onFinish,
   onExit,
-  onAskTutor,
 }) {
   const [showHint, setShowHint] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -163,30 +161,13 @@ export default function QuizRunner({
               <IconFlag size={15} filled={isFlagged} />
               <span>{isFlagged ? "Flagged" : "Flag"}</span>
             </button>
-            {onAskTutor && (
-              <button
-                type="button"
-                className="tool-btn tutor-tool-btn"
-                onClick={() =>
-                  onAskTutor(
-                    picked !== undefined
-                      ? "Explain why the correct answer is right for this question."
-                      : "Give me a hint without spoiling it"
-                  )
-                }
-                title="Ask NoteIQ Tutor (Ctrl+J)"
-              >
-                <IconSparkles size={14} />
-                <span>Ask AI</span>
-              </button>
-            )}
           </div>
         </div>
 
         <h2 className="q-text">{q.question}</h2>
 
         {showHint && q.hint && (
-          <div className="hint-box">
+          <div className="hint-box anim-reveal-down">
             <IconLightbulb size={16} />
             <span>{q.hint}</span>
           </div>

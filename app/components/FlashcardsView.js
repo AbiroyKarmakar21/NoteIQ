@@ -123,7 +123,7 @@ export default function FlashcardsView({ deck, title, onBack, onStartQuiz }) {
     const pct = Math.round((gotCount / cards.length) * 100);
     return (
       <section className="flash-shell">
-        <div className="panel-card flash-complete">
+        <div className="panel-card flash-complete view-enter">
           <span className="eyebrow">
             <IconSparkles size={14} /> Deck complete
           </span>
@@ -185,7 +185,7 @@ export default function FlashcardsView({ deck, title, onBack, onStartQuiz }) {
       </div>
 
       <div className="flash-stage">
-        <div className={`flash-card${flipped ? " flipped" : ""}`}>
+        <div key={idx} className={`flash-card flash-slide-in${flipped ? " flipped" : ""}`}>
           <div className="flash-face flash-front" aria-hidden={flipped}>
             <div className="flash-face-top">
               {card.topic && <span className="badge badge-topic">{card.topic}</span>}
@@ -201,7 +201,7 @@ export default function FlashcardsView({ deck, title, onBack, onStartQuiz }) {
               <span className="flash-question">{card.question}</span>
             </button>
             {showHint && card.hint && (
-              <div className="hint-box">
+              <div className="hint-box anim-reveal-down">
                 <IconLightbulb size={15} />
                 <span>{card.hint}</span>
               </div>

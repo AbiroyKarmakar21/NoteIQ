@@ -325,7 +325,7 @@ export default function QuizForm({ onGenerate, busy, error, onClearError }) {
       </div>
 
       {hasAnySource && (
-        <div className="context-tray">
+        <div className="context-tray anim-pop-in">
           <div className="context-pills">
             {hasNotes && (
               <span className="ctx-pill">
@@ -356,7 +356,7 @@ export default function QuizForm({ onGenerate, busy, error, onClearError }) {
       )}
 
       {tab === "paste" && (
-        <div className="input-panel">
+        <div key="tab-paste" className="input-panel tab-panel-enter">
           <div className="paste-toolbar">
             <span className="tiny-label">Quick fill:</span>
             <div className="sample-pills">
@@ -424,7 +424,7 @@ export default function QuizForm({ onGenerate, busy, error, onClearError }) {
       )}
 
       {tab === "pdf" && (
-        <div className="input-panel">
+        <div key="tab-pdf" className="input-panel tab-panel-enter">
           <div
             className={`dropzone pdf-dropzone${dragActive ? " drag" : ""}${
               pdfFiles.length ? " compact-pdf" : ""
@@ -488,7 +488,11 @@ export default function QuizForm({ onGenerate, busy, error, onClearError }) {
 
               <ul className="pdf-list">
                 {pdfFiles.map((file, idx) => (
-                  <li key={`${file.name}-${file.size}-${idx}`} className="pdf-item">
+                  <li
+                    key={`${file.name}-${file.size}-${idx}`}
+                    className="pdf-item stagger-item"
+                    style={{ "--i": idx }}
+                  >
                     <span className="pdf-file-badge mono">PDF</span>
                     <div className="pdf-file-info">
                       <strong title={file.name}>{file.name}</strong>
@@ -524,7 +528,7 @@ export default function QuizForm({ onGenerate, busy, error, onClearError }) {
       )}
 
       {tab === "photo" && (
-        <div className="input-panel">
+        <div key="tab-photo" className="input-panel tab-panel-enter">
           <div
             className={`dropzone compact${dragActive ? " drag" : ""}`}
             onDragOver={(e) => {
@@ -558,7 +562,7 @@ export default function QuizForm({ onGenerate, busy, error, onClearError }) {
           {photos.length > 0 && (
             <div className="photo-grid">
               {photos.map((p, idx) => (
-                <div key={p.url} className="photo-thumb">
+                <div key={p.url} className="photo-thumb stagger-item" style={{ "--i": idx }}>
                   <img src={p.url} alt={`Note page ${idx + 1}`} />
                   <button
                     type="button"
@@ -785,7 +789,7 @@ export default function QuizForm({ onGenerate, busy, error, onClearError }) {
         </button>
 
         {showAdvanced && (
-          <div className="advanced-fields">
+          <div className="advanced-fields anim-reveal-down">
             <div className="field">
               <span className="field-icon-label">
                 <IconBrain size={13} /> Question style

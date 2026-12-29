@@ -7,7 +7,7 @@ import {
   loadDashboardData,
 } from "../lib/storage";
 import { SAMPLE_QUIZZES } from "../lib/samples";
-import { AnimatedNumber, onSpotlightMove } from "./Motion";
+import { AnimatedNumber, ScrollReveal, onSpotlightMove } from "./Motion";
 import {
   IconChart,
   IconCloud,
@@ -284,7 +284,7 @@ export default function DashboardView({
                   </div>
                   <div className="hbar-track">
                     <span
-                      className={`hbar-fill ${
+                      className={`hbar-fill bar-fill-anim ${
                         t.accuracy >= 80 ? "good" : t.accuracy >= 55 ? "mid" : "low"
                       }`}
                       style={{ width: `${Math.max(4, t.accuracy)}%` }}
@@ -297,6 +297,7 @@ export default function DashboardView({
         </div>
       </div>
 
+      <ScrollReveal>
       <div className="panel-card">
         <div className="panel-head wrap-head">
           <div>
@@ -340,8 +341,13 @@ export default function DashboardView({
           </div>
         ) : (
           <div className="saved-grid">
-            {filteredSaved.map((deck) => (
-              <article key={deck.id} className="saved-card">
+            {filteredSaved.map((deck, idx) => (
+              <article
+                key={deck.id}
+                className="saved-card spotlight-card stagger-item"
+                style={{ "--i": Math.min(idx, 8) }}
+                onPointerMove={onSpotlightMove}
+              >
                 <div className="saved-card-top">
                   <h3>{deck.title || "Practice Quiz"}</h3>
                   <button
@@ -390,8 +396,10 @@ export default function DashboardView({
           </div>
         )}
       </div>
+      </ScrollReveal>
 
       {data.results.length > 0 && (
+        <ScrollReveal delay={80}>
         <div className="panel-card">
           <div className="panel-head">
             <h2>Recent attempts</h2>
@@ -401,7 +409,11 @@ export default function DashboardView({
               const pct = r.total ? Math.round((r.score / r.total) * 100) : 0;
               const topicNames = Object.keys(r.topics || {}).slice(0, 3);
               return (
-                <div key={r.id || i} className="history-row">
+                <div
+                  key={r.id || i}
+                  className="history-row stagger-item"
+                  style={{ "--i": i }}
+                >
                   <span className={`score-badge mono ${pct >= 80 ? "good" : pct >= 55 ? "mid" : "low"}`}>
                     {pct}%
                   </span>
@@ -424,6 +436,7 @@ export default function DashboardView({
             })}
           </div>
         </div>
+        </ScrollReveal>
       )}
     </section>
   );
@@ -502,15 +515,17 @@ function ScoreChart({ series, type, hoverIdx, setHoverIdx }) {
 
         {type === "line" ? (
           <>
-            {series.length > 1 && <path d={areaPath} fill="url(#areaGrad)" />}
+            {series.length > 1 && <path d={areaPath} fill="url(#areaGrad)" className="chart-area-anim" />}
             {series.length > 1 && (
               <path
                 d={linePath}
+                pathLength="1"
                 fill="none"
                 stroke="var(--accent)"
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                className="chart-line-draw"
               />
             )}
             {series.map((pt, i) => (
@@ -557,6 +572,8 @@ function ScoreChart({ series, type, hoverIdx, setHoverIdx }) {
                   width={barW}
                   height={barH}
                   rx="7"
+                  className="chart-bar-rise"
+                  style={{ animationDelay: `${i * 45}ms` }}
                   fill={hoverIdx === i ? "var(--accent-warm)" : "var(--accent)"}
                   opacity={hoverIdx === null || hoverIdx === i ? 1 : 0.6}
                 />

@@ -1,3 +1,6 @@
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 const schema = {
   type: "ARRAY",
   items: {
@@ -131,11 +134,58 @@ function extractQuestions(rawText) {
     );
 }
 
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+
+function cleanEnv(value) {
+  return String(value || "")
+    .trim()
+    .replace(/^["']|["']$/g, "");
+}
+
+function normalizeModel(value) {
+  return cleanEnv(value).replace(/^models\//i, "") || DEFAULT_MODEL;
+}
+
+function sanitizeApiError(rawText, status, key) {
+  let message = "";
+  try {
+    const parsed = JSON.parse(rawText);
+    message = String(parsed?.error?.message || "");
+  } catch {
+    message = String(rawText || "");
+  }
+  if (key) message = message.split(key).join("[redacted]");
+  message = message.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]").replace(/\s+/g, " ").trim().slice(0, 220);
+  if (!message) {
+    return `Gemini API returned HTTP ${status}. Check GEMINI_API_KEY and GEMINI_MODEL in Vercel Environment Variables.`;
+  }
+  return `Gemini API error (${status}): ${message}`;
+}
+
+async function callGeminiGenerate({ model, key, parts, schema, temperature, useStrictSchema }) {
+  const generationConfig = {
+    responseMimeType: "application/json",
+    ...(useStrictSchema ? { responseSchema: schema } : {}),
+    ...(useStrictSchema && typeof temperature === "number" ? { temperature } : {}),
+  };
+  return fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": key,
+      },
+      body: JSON.stringify({ contents: [{ parts }], generationConfig }),
+    }
+  );
+}
+
 export async function POST(req) {
-  const key = process.env.GEMINI_API_KEY;
+  const key = cleanEnv(process.env.GEMINI_API_KEY);
   if (!key) {
     return fail(
-      "No GEMINI_API_KEY is configured on this server. Add it to .env.local — or try one of the built-in sample decks to explore NoteIQ right away.",
+      "No GEMINI_API_KEY is configured on this server. Add it to .env.local or Vercel Environment Variables — or try a built-in sample deck right away.",
       503
     );
   }
@@ -297,35 +347,48 @@ export async function POST(req) {
       });
     }
 
-    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": key,
-        },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: schema,
-            temperature: style === "traps" ? 0.55 : 0.4,
-          },
-        }),
+    const configuredModel = normalizeModel(process.env.GEMINI_MODEL);
+    const modelsToTry = [...new Set([configuredModel, DEFAULT_MODEL])];
+    const temperature = style === "traps" ? 0.55 : 0.4;
+
+    let res = null;
+    let errText = "";
+    for (const model of modelsToTry) {
+      res = await callGeminiGenerate({
+        model,
+        key,
+        parts,
+        schema,
+        temperature,
+        useStrictSchema: true,
+      });
+      if (res.ok) break;
+      errText = await res.text().catch(() => "");
+      // Retry without strict responseSchema/temperature if model rejects generationConfig fields (HTTP 400)
+      if (res.status === 400 && /schema|temperature|generation/i.test(errText)) {
+        res = await callGeminiGenerate({
+          model,
+          key,
+          parts,
+          schema,
+          useStrictSchema: false,
+        });
+        if (res.ok) break;
+        errText = await res.text().catch(() => "");
       }
-    );
+      // If the configured model was not found (404), try DEFAULT_MODEL fallback
+      if (res.status === 404 && model !== DEFAULT_MODEL) {
+        continue;
+      }
+      break;
+    }
 
     if (res.status === 429) {
-      return fail("API rate limit reached. Wait a moment and try again.", 429);
+      return fail("Gemini rate limit reached (429). Wait a moment and try again.", 429);
     }
     if (!res.ok) {
-      console.error("Gemini error:", res.status, await res.text().catch(() => ""));
-      return fail(
-        "The AI service refused the request. Check GEMINI_API_KEY and GEMINI_MODEL in server logs.",
-        502
-      );
+      console.error("Gemini error:", res.status, errText);
+      return fail(sanitizeApiError(errText, res.status, key), res.status === 400 ? 400 : 502);
     }
 
     const data = await res.json();

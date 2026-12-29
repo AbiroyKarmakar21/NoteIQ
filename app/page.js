@@ -21,7 +21,7 @@ import DashboardView from "./components/DashboardView";
 import AuthModal from "./components/AuthModal";
 import ToastStack from "./components/Toast";
 import ChatWidget from "./components/ChatWidget";
-import { onSpotlightMove } from "./components/Motion";
+import { ScrollReveal, onSpotlightMove } from "./components/Motion";
 import {
   IconBookOpen,
   IconChart,
@@ -103,10 +103,22 @@ export default function Home() {
     });
   }, [user, dashRefresh]);
 
-  const askTutor = useCallback((prompt = "") => {
-    setChatOpen(true);
-    if (prompt) setPendingPrompt(prompt);
-  }, []);
+  const askTutor = useCallback(
+    (prompt = "") => {
+      if (view === "quiz") return;
+      setChatOpen(true);
+      if (prompt) setPendingPrompt(prompt);
+    },
+    [view]
+  );
+
+  // Exam Integrity: automatically close Tutor whenever entering an active test
+  useEffect(() => {
+    if (view === "quiz") {
+      setChatOpen(false);
+      setPendingPrompt("");
+    }
+  }, [view]);
 
   const chatContext = useMemo(() => {
     if (view === "quiz" && quiz[currentIndex]) {
@@ -441,14 +453,14 @@ export default function Home() {
               </div>
             </section>
 
-            <section className="how-section">
+            <ScrollReveal className="how-section">
               <div className="section-head">
                 <span className="eyebrow">Simple Workflow</span>
                 <h2>From raw notes to exam confidence in three steps</h2>
               </div>
 
               <div className="steps-grid">
-                <article className="step-card spotlight-card" onPointerMove={onSpotlightMove}>
+                <article className="step-card spotlight-card stagger-item" style={{ "--i": 0 }} onPointerMove={onSpotlightMove}>
                   <span className="step-num mono">01</span>
                   <span className="step-icon teal">
                     <IconBookOpen size={20} />
@@ -460,7 +472,7 @@ export default function Home() {
                   </p>
                 </article>
 
-                <article className="step-card spotlight-card" onPointerMove={onSpotlightMove}>
+                <article className="step-card spotlight-card stagger-item" style={{ "--i": 1 }} onPointerMove={onSpotlightMove}>
                   <span className="step-num mono">02</span>
                   <span className="step-icon amber">
                     <IconZap size={20} />
@@ -472,7 +484,7 @@ export default function Home() {
                   </p>
                 </article>
 
-                <article className="step-card spotlight-card" onPointerMove={onSpotlightMove}>
+                <article className="step-card spotlight-card stagger-item" style={{ "--i": 2 }} onPointerMove={onSpotlightMove}>
                   <span className="step-num mono">03</span>
                   <span className="step-icon green">
                     <IconChart size={20} />
@@ -484,7 +496,7 @@ export default function Home() {
                   </p>
                 </article>
               </div>
-            </section>
+            </ScrollReveal>
 
             <footer className="site-footer">
               <p>
@@ -509,7 +521,6 @@ export default function Home() {
             minutes={quizMeta.minutes}
             onFinish={handleFinishQuiz}
             onExit={() => handleNavigate("studio")}
-            onAskTutor={askTutor}
           />
         )}
 
@@ -575,14 +586,18 @@ export default function Home() {
         onDataChanged={() => setDashRefresh((n) => n + 1)}
       />
 
-      <ChatWidget
-        open={chatOpen}
-        onToggle={(next) => setChatOpen((prev) => (typeof next === "boolean" ? next : !prev))}
-        context={chatContext}
-        pendingPrompt={pendingPrompt}
-        onConsumePendingPrompt={() => setPendingPrompt("")}
-        onNotify={notify}
-      />
+      {view !== "quiz" && (
+        <ChatWidget
+          open={chatOpen}
+          onToggle={(next) =>
+            setChatOpen((prev) => (typeof next === "boolean" ? next : !prev))
+          }
+          context={chatContext}
+          pendingPrompt={pendingPrompt}
+          onConsumePendingPrompt={() => setPendingPrompt("")}
+          onNotify={notify}
+        />
+      )}
 
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
     </div>
