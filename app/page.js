@@ -1,113 +1,485 @@
 "use client";
-import { useState } from "react";
-import Menu from "./Menu";
-import { saveResult, saveQuiz } from "./Dashboard";
-import QuizForm from "./QuizForm";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { supabase } from "./supabase";
 import { shrink } from "./shrink";
-import Timer from "./Timer";
+import { SAMPLE_QUIZZES } from "./lib/samples";
+import {
+  getStoredTheme,
+  setStoredTheme,
+  saveQuiz,
+  saveResult,
+  makeId,
+} from "./lib/storage";
+import Navbar from "./components/Navbar";
+import QuizForm from "./components/QuizForm";
+import QuizRunner from "./components/QuizRunner";
+import ResultsView from "./components/ResultsView";
+import FlashcardsView from "./components/FlashcardsView";
+import DashboardView from "./components/DashboardView";
+import AuthModal from "./components/AuthModal";
+import ToastStack from "./components/Toast";
+import {
+  IconBookOpen,
+  IconChart,
+  IconLayers,
+  IconPlay,
+  IconSparkles,
+  IconTarget,
+  IconZap,
+  IconFileText,
+} from "./components/Icons";
 
 export default function Home() {
+  const [view, setView] = useState("studio"); // studio | quiz | results | flashcards | dashboard
+  const [theme, setTheme] = useState("light");
+  const [user, setUser] = useState(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [toasts, setToasts] = useState([]);
+  const [dashRefresh, setDashRefresh] = useState(0);
+
+  // Active quiz state
   const [quiz, setQuiz] = useState([]);
+  const [quizMeta, setQuizMeta] = useState({
+    title: "",
+    level: "medium",
+    mode: "exam",
+    minutes: 0,
+    isDemo: false,
+  });
   const [picks, setPicks] = useState([]);
-  const [i, setI] = useState(0);
+  const [flags, setFlags] = useState({});
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const startedAtRef = useRef(0);
+  const savedAttemptRef = useRef(false);
+
+  // Flashcards deck state
+  const [deck, setDeck] = useState([]);
+  const [deckTitle, setDeckTitle] = useState("");
+  const [returnView, setReturnView] = useState("studio");
+
+  // Generator state
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-    const [minutes, setMinutes] = useState(0);
 
-  const start = qs => { setQuiz(qs); setPicks([]); setI(0); };
+  const notify = useCallback((message, tone = "info") => {
+    const id = makeId();
+    setToasts((prev) => [...prev.slice(-3), { id, message, tone }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3600);
+  }, []);
 
-  async function make(e) {
-    e.preventDefault();
-    setBusy(true); setError("");
-    try {
-           const form = new FormData(e.target);
-             setMinutes(Number(form.get("time")) || 0);    
-      const photos = form.getAll("photos").filter(f => f.size > 0);
-      if (photos.length > 4) throw new Error("Choose up to 4 photos.");
-      form.delete("photos");
-      for (const p of photos) form.append("photos", await shrink(p), "page.jpg");
-      const res = await fetch("/api/quiz", { method: "POST", body: form });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      start(data.questions);
-    } catch (err) {
-      setError(err.message || "Could not make the quiz. Try again.");
-    }
-    setBusy(false);
+  const dismissToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  useEffect(() => {
+    const initial = getStoredTheme();
+    setTheme(initial);
+    document.documentElement.setAttribute("data-theme", initial);
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
+    const isReset = window.location.search.includes("reset=1");
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      setUser(session?.user ?? null);
+      if (
+        session &&
+        ((isReset && event === "INITIAL_SESSION") || event === "PASSWORD_RECOVERY")
+      ) {
+        setAuthOpen(true);
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    setStoredTheme(next);
+    document.documentElement.setAttribute("data-theme", next);
   }
 
-    if (!quiz.length) return (
-    <div className="landing">
-      <Menu onRetake={start} />
-      <section className="top">
-        <div className="intro">
-          <h1>Welcome! Turn your notes into a quiz</h1>
-          <p>Stop re-reading the same pages. Answer questions made from your own material and find your weak spots before the exam does.</p>
-          <div className="tags"><span>📄 Text and PDF</span><span>✍️ Handwritten notes</span><span>⚡ Instant results</span></div>
-        </div>
-
-        <QuizForm make={make} busy={busy} error={error} />
-      </section>
-
-      <h2 className="heading">How it works</h2>
-      <div className="steps">
-        <div>📚 <b>1. Add your notes</b><span>Paste text or upload a PDF of any subject.</span></div>
-        <div>✏️ <b>2. Take the quiz</b><span>Answer MCQ and True/False questions one by one.</span></div>
-        <div>🌟 <b>3. Revise smartly</b><span>Review explanations and retry your mistakes.</span></div>
-      </div>
-
-      <footer>Made for students. AI can make mistakes, so check doubtful answers with your notes.</footer>
-    </div>
+  const startQuiz = useCallback(
+    (questions, meta = {}) => {
+      if (!questions?.length) return;
+      const mergedMeta = {
+        title:
+          meta.title ||
+          [...new Set(questions.map((q) => q.topic).filter(Boolean))]
+            .slice(0, 3)
+            .join(", ") ||
+          "Practice Quiz",
+        level: meta.level || "medium",
+        mode: meta.mode || "exam",
+        minutes: meta.minutes || 0,
+        isDemo: Boolean(meta.isDemo),
+      };
+      setQuiz(questions);
+      setQuizMeta(mergedMeta);
+      setDeck(questions);
+      setDeckTitle(mergedMeta.title);
+      setPicks([]);
+      setFlags({});
+      setCurrentIndex(0);
+      setElapsedSeconds(0);
+      startedAtRef.current = Date.now();
+      savedAttemptRef.current = false;
+      setView("quiz");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    []
   );
 
-  if (i < quiz.length) {
-    const q = quiz[i];
-    return (
-      <main>
-        <div className="card">
-          <progress value={i} max={quiz.length} />
-                    {minutes > 0 && <Timer minutes={minutes} onEnd={() => { saveResult(quiz, picks); setI(quiz.length); }} />}
-          <p>Question {i + 1} of {quiz.length}</p>
-          <h2>{q.question}</h2>
-          {q.options.map((o, n) => (
-            <button key={n} className={"option" + (picks[i] === n ? " picked" : "")}
-              onClick={() => { const next = [...picks]; next[i] = n; setPicks(next); }}>
-              <span className="bubble">{"ABCD"[n]}</span>{o}
-            </button>
-          ))}
-          {i > 0 && <button onClick={() => setI(i - 1)}>Back</button>}
-          <button disabled={picks[i] === undefined} onClick={() => { if (i === quiz.length - 1) saveResult(quiz, picks); setI(i + 1); }}>
-            {i === quiz.length - 1 ? "See results" : "Next"}
-          </button>
-        </div>
-      </main>
+  const handleFinishQuiz = useCallback(async () => {
+    if (savedAttemptRef.current) {
+      setView("results");
+      return;
+    }
+    savedAttemptRef.current = true;
+    const secs = Math.max(
+      1,
+      Math.round((Date.now() - (startedAtRef.current || Date.now())) / 1000)
     );
+    setElapsedSeconds(secs);
+    setView("results");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    const res = await saveResult(quiz, picks, quizMeta);
+    setDashRefresh((n) => n + 1);
+    if (!res.ok && res.error) {
+      notify(`Cloud save failed (${res.error}) — stored locally instead`, "error");
+    } else if (res.target === "cloud") {
+      notify("Score synced to your cloud dashboard", "success");
+    }
+  }, [notify, picks, quiz, quizMeta]);
+
+  async function handleGenerate(opts) {
+    setBusy(true);
+    setError("");
+    try {
+      const form = new FormData();
+      if (opts.notes?.trim()) form.append("notes", opts.notes);
+      for (const pdf of opts.pdfFiles || []) {
+        form.append("files", pdf, pdf.name || "document.pdf");
+      }
+      if (opts.photoFiles?.length) {
+        if (opts.photoFiles.length > 4) throw new Error("Choose up to 4 photos.");
+        for (const file of opts.photoFiles) {
+          form.append("photos", await shrink(file), "page.jpg");
+        }
+      }
+      form.append("count", String(opts.count));
+      form.append("level", opts.level);
+      form.append("qtype", opts.qtype);
+      form.append("style", opts.style || "balanced");
+      form.append("cite", opts.citeSources ? "1" : "0");
+      if (opts.focus) form.append("focus", opts.focus);
+
+      const res = await fetch("/api/quiz", { method: "POST", body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not create the quiz.");
+
+      const quizTitle =
+        opts.title ||
+        (opts.pdfFiles?.length === 1
+          ? opts.pdfFiles[0].name.replace(/\.pdf$/i, "")
+          : "") ||
+        [...new Set(data.questions.map((q) => q.topic).filter(Boolean))]
+          .slice(0, 3)
+          .join(", ") ||
+        "Study Quiz";
+
+      await saveQuiz(data.questions, {
+        title: quizTitle,
+        level: opts.level,
+        isDemo: false,
+      });
+      setDashRefresh((n) => n + 1);
+      notify(`Created ${data.questions.length} questions — deck saved!`, "success");
+      startQuiz(data.questions, {
+        title: quizTitle,
+        level: opts.level,
+        mode: opts.studyMode,
+        minutes: opts.minutes,
+        isDemo: false,
+      });
+    } catch (err) {
+      setError(err.message || "Could not make the quiz. Try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  const wrong = quiz.filter((q, n) => picks[n] !== q.answer);
-  const score = quiz.length - wrong.length;
-  const message = score === quiz.length ? "Perfect score! 🏆"
-    : score >= quiz.length / 2 ? "Good work! 👏" : "Keep practising 💪";
+  async function handleStartSample(sample, mode = "learn") {
+    await saveQuiz(sample.questions, {
+      title: sample.title,
+      level: sample.level,
+      isDemo: true,
+    });
+    setDashRefresh((n) => n + 1);
+    startQuiz(sample.questions, {
+      title: sample.title,
+      level: sample.level,
+      mode,
+      minutes: 0,
+      isDemo: true,
+    });
+  }
+
+  function handleNavigate(target) {
+    if (view === "quiz" && target !== "quiz") {
+      if (!window.confirm("Leave your current quiz session? Unfinished progress won't be scored.")) {
+        return;
+      }
+    }
+    if (target === "flashcards") {
+      setReturnView(view === "results" ? "results" : "studio");
+    }
+    setView(target);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleOpenFlashcards(customDeck = null, customTitle = "", from = null) {
+    const nextDeck = customDeck || deck;
+    if (!nextDeck?.length) return;
+    setDeck(nextDeck);
+    setDeckTitle(customTitle || deckTitle || quizMeta.title);
+    setReturnView(from || view);
+    setView("flashcards");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handlePick(index, choice) {
+    setPicks((prev) => {
+      const next = [...prev];
+      next[index] = choice;
+      return next;
+    });
+  }
+
+  function handleToggleFlag(index) {
+    setFlags((prev) => ({ ...prev, [index]: !prev[index] }));
+  }
 
   return (
-    <main>
-      <header className="hero">
-        <h1>{message}</h1>
-        <p>You scored {score} of {quiz.length}. Tap a question to review it.</p>
-      </header>
-      {quiz.map((q, n) => {
-        const right = picks[n] === q.answer;
-        return (
-          <details key={n} className={right ? "right" : "wrong"}>
-            <summary>{right ? "✓" : "✗"} {q.question}</summary>
-            <p>Your answer: {q.options[picks[n]] ?? "Not answered"}</p>
-            <p>Correct answer: <b>{q.options[q.answer]}</b></p>
-            <p>{q.explanation}</p>
-          </details>
-        );
-      })}
-      {wrong.length > 0 && <button onClick={() => start(wrong)}>Retry my mistakes</button>}
-      <button onClick={() => start([])}>New quiz</button>
-    </main>
+    <div className="app-frame">
+      <Navbar
+        view={view}
+        quizActive={view === "quiz" || view === "results"}
+        onNavigate={handleNavigate}
+        hasDeck={deck.length > 0}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        user={user}
+        onOpenAuth={() => setAuthOpen(true)}
+      />
+
+      <main className="page-main">
+        {view === "studio" && (
+          <div className="studio-view">
+            <section className="hero-split">
+              <div className="hero-copy">
+                <span className="eyebrow">
+                  <IconSparkles size={14} /> Active Recall Studio
+                </span>
+                <h1 className="display-title">
+                  Turn messy notes into <em>sharp</em> recall.
+                </h1>
+                <p className="hero-lead">
+                  Stop passively re-reading pages. Drop in text, PDFs, or photos of
+                  handwritten notes to build tailored quizzes, 3D flashcards, and
+                  topic-level mastery tracking.
+                </p>
+
+                <div className="hero-features">
+                  <div className="feat-chip">
+                    <IconFileText size={15} /> Up to 6 PDFs + Notes
+                  </div>
+                  <div className="feat-chip">
+                    <IconLayers size={15} /> 3D Flashcards
+                  </div>
+                  <div className="feat-chip">
+                    <IconZap size={15} /> Custom 1–50 Qs
+                  </div>
+                  <div className="feat-chip">
+                    <IconTarget size={15} /> Weak-Topic Radar
+                  </div>
+                </div>
+
+                <div className="demo-strip">
+                  <div className="demo-strip-head">
+                    <strong>No notes handy?</strong>
+                    <span>Try a curated sample deck immediately</span>
+                  </div>
+                  <div className="demo-cards">
+                    {SAMPLE_QUIZZES.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className="demo-card"
+                        onClick={() => handleStartSample(s, "learn")}
+                      >
+                        <div className="demo-card-top">
+                          <strong>{s.title}</strong>
+                          <span className="demo-play" aria-hidden="true">
+                            <IconPlay size={12} />
+                          </span>
+                        </div>
+                        <small>{s.description}</small>
+                        <span className="demo-meta mono">
+                          {s.questions.length} Qs · {s.level}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="hero-builder">
+                <QuizForm
+                  onGenerate={handleGenerate}
+                  busy={busy}
+                  error={error}
+                  onClearError={() => setError("")}
+                />
+              </div>
+            </section>
+
+            <section className="how-section">
+              <div className="section-head">
+                <span className="eyebrow">Simple Workflow</span>
+                <h2>From raw notes to exam confidence in three steps</h2>
+              </div>
+
+              <div className="steps-grid">
+                <article className="step-card">
+                  <span className="step-num mono">01</span>
+                  <span className="step-icon teal">
+                    <IconBookOpen size={20} />
+                  </span>
+                  <h3>Bring your material</h3>
+                  <p>
+                    Paste lecture outlines, import Markdown or text files, upload up to 6
+                    PDFs (100 MB combined), or snap up to 4 photos of handwritten pages.
+                  </p>
+                </article>
+
+                <article className="step-card">
+                  <span className="step-num mono">02</span>
+                  <span className="step-icon amber">
+                    <IconZap size={20} />
+                  </span>
+                  <h3>Test with real friction</h3>
+                  <p>
+                    Choose Exam Mode with an optional timer or Instant Feedback Mode with
+                    hints, flags, keyboard shortcuts, and 3D flashcards.
+                  </p>
+                </article>
+
+                <article className="step-card">
+                  <span className="step-num mono">03</span>
+                  <span className="step-icon green">
+                    <IconChart size={20} />
+                  </span>
+                  <h3>Target your weak spots</h3>
+                  <p>
+                    Visualize accuracy trends, retry only missed questions, export clean
+                    Markdown reviews, and keep every deck in your study hub.
+                  </p>
+                </article>
+              </div>
+            </section>
+
+            <footer className="site-footer">
+              <p>
+                Built for focused learners · Works locally out of the box, with optional
+                Gemini &amp; Supabase sync. AI questions can occasionally miss nuance —
+                always cross-check against your notes.
+              </p>
+            </footer>
+          </div>
+        )}
+
+        {view === "quiz" && (
+          <QuizRunner
+            quiz={quiz}
+            meta={quizMeta}
+            picks={picks}
+            onPick={handlePick}
+            flags={flags}
+            onToggleFlag={handleToggleFlag}
+            currentIndex={currentIndex}
+            onChangeIndex={setCurrentIndex}
+            minutes={quizMeta.minutes}
+            onFinish={handleFinishQuiz}
+            onExit={() => handleNavigate("studio")}
+          />
+        )}
+
+        {view === "results" && (
+          <ResultsView
+            quiz={quiz}
+            picks={picks}
+            flags={flags}
+            meta={quizMeta}
+            elapsedSeconds={elapsedSeconds}
+            onRetryWrong={(wrongQs) =>
+              startQuiz(wrongQs, {
+                ...quizMeta,
+                title: `${quizMeta.title} — Mistake Drill`,
+                minutes: 0,
+              })
+            }
+            onRetakeAll={() => startQuiz(quiz, quizMeta)}
+            onOpenFlashcards={() => handleOpenFlashcards(quiz, quizMeta.title, "results")}
+            onNewQuiz={() => setView("studio")}
+            onNotify={notify}
+          />
+        )}
+
+        {view === "flashcards" && (
+          <FlashcardsView
+            deck={deck}
+            title={deckTitle}
+            onBack={() => setView(returnView)}
+            onStartQuiz={() =>
+              startQuiz(deck, {
+                title: deckTitle,
+                level: quizMeta.level,
+                mode: "learn",
+                minutes: 0,
+              })
+            }
+          />
+        )}
+
+        {view === "dashboard" && (
+          <DashboardView
+            user={user}
+            refreshKey={dashRefresh}
+            onRetakeQuiz={(qs, t, lvl, isDemo) =>
+              startQuiz(qs, { title: t, level: lvl || "medium", mode: "exam", minutes: 0, isDemo })
+            }
+            onStudyFlashcards={(qs, t) => handleOpenFlashcards(qs, t, "dashboard")}
+            onGoStudio={() => setView("studio")}
+            onOpenAuth={() => setAuthOpen(true)}
+            onNotify={notify}
+          />
+        )}
+      </main>
+
+      <AuthModal
+        open={authOpen}
+        onClose={() => setAuthOpen(false)}
+        user={user}
+        onNotify={notify}
+        onDataChanged={() => setDashRefresh((n) => n + 1)}
+      />
+
+      <ToastStack toasts={toasts} onDismiss={dismissToast} />
+    </div>
   );
 }
